@@ -1,0 +1,126 @@
+# Keyword dictionary shared by the NiFi filter and the Spark jobs.
+#
+# How to match:
+# - search every pattern separately, case-insensitive,
+# - no letter or digit directly before the match and no letter directly after it:
+#     (?i)(?<![a-z0-9])(?:PATTERN)(?![a-z])
+# - the names of all matching entries go to matched_keywords; an event without a match is dropped.
+
+families:
+  # language and multimodal models
+  qwen: 'qwen'
+  deepseek: 'deepseek'
+  llama: 'llama-?[234]|code-?llama|tiny-?llama'
+  gemma: '(?:code|med|pali|embedding|translate)?gemma'
+  mistral: 'mistral|mixtral|ministral|devstral|codestral|voxtral'
+  phi: 'phi-?[234]'
+  gpt_oss: 'gpt-oss'
+  glm: 'glm-?[45]|glm-ocr'
+  kimi: 'kimi-?k\d|moonshotai'
+  minimax: 'minimax-?[mh]\d|minimaxai'
+  nemotron: 'nemotron'
+  granite: 'granite-?[34]|ibm-granite'
+  olmo: 'olmo'
+  smollm: 'smollm|smolvlm'
+  minicpm: 'minicpm'
+  falcon: 'falcon-?(?:\d+b|h1|mamba)|tiiuae'
+  internlm: 'internvl|internlm'
+  llava: 'llava'
+  lfm: 'lfm-?[23]'
+  ornith: 'ornith'
+  whisper: '(?:openai[-/]|distil-|faster-|fast-)whisper|whisper-?(?:x|kit|tiny|base|small|medium|large|turbo|v[23])'
+  stable_diffusion: 'stable-diffusion|sdxl'
+  flux: 'flux\.[12]|flux-?[12]?-(?:dev|schnell|pro|kontext|klein)|black-forest-labs'
+  hunyuan: 'hunyuan'
+  inkling: 'inkling-?\d'
+  pythia: 'pythia-\d+'
+  opt: 'facebook/opt|opt-(?:125m|350m|1\.3b|2\.7b|6\.7b|13b|30b|66b)'
+  dolphin: 'dolphin-?(?:\d\.\d|llama|mistral|mixtral|phi)'
+  bonsai: '(?:ternary-)?bonsai-?\d+b|ternary-bonsai'
+  ergo: 'amazon-fmr|amazon[ /-]ergo|ergo-(?:gguf|1\.1t)'
+  yi: 'yi-(?:1\.5-|coder-|vl-)?\d+b|01-ai'
+  ernie: 'ernie-?\d|ernie-(?:image|vl)'
+  seed_oss: 'seed-oss|bytedance-seed'
+  stepfun: 'stepfun|step-?\d(?:\.\d)?-(?:flash|mini|audio|vl)'
+  mimo: 'mimo-(?:v\d|vl|7b|audio)'
+  ling: 'inclusionai|(?:ling|ring)-(?:flash|mini|lite|plus|\d\.\d|1t)'
+  longcat: 'longcat'
+  cohere: 'command-r(?:-plus|7b|\+)|command-a-|c4ai|aya-(?:expanse|vision|23)|cohere-?labs|cohere-transcribe'
+  jamba: 'jamba'
+  exaone: 'exaone'
+  solar: 'solar-(?:10\.7b|mini|pro-?\d|open)|upstage/solar'
+  apertus: 'apertus'
+  starcoder: 'starcoder'
+  gpt_neo: 'gpt-?j-?6b|gpt-neox?'
+  rwkv: 'rwkv'
+  hermes: '(?:open)?hermes-?[234](?!\d)|nous-hermes'  # "hermes-agent" is a tool, not a model
+  llama1_finetunes: 'vicuna|wizardlm|zephyr-\d+b'
+  polish: 'bielik|pllum'
+  # embeddings, classic NLP and time series
+  minilm: 'm?minilm(?:v2)?'
+  bge: 'bge-(?:micro|small|base|large|m3|reranker|multilingual)'
+  # "bert" alone is also a first name, so only specific forms count
+  bert: '(?:distil|modern)?bert-(?:tiny|mini|small|base|large)|google-bert|(?:distil|modern|fin|bio|clinical|pubmed|biomed|legal|sci|camem|ru|mobile|nomic-)bert'
+  electra: 'electra-(?:small|base|large)|koelectra'
+  gpt2: 'gpt-?2(?!\d|\.\d)'
+  chronos: 'chronos-?(?:2(?!\d)|bolt|t5)|amazon/chronos'
+  timesfm: 'timesfm'
+  roberta: '(?:xlm-|distil|s)roberta|roberta-(?:base|large)|m?deberta|xlm-r'
+  t5: 'flan-t5|u?m?t5-(?:small|base|large|xl|xxl)'  # "mt5" alone is usually MetaTrader 5
+  bart: 'bart-(?:base|large)'
+  translation: 'opus-mt|nllb|m2m-?100'
+  embeddings: 'mpnet|multilingual-e5|e5-(?:small|base|large|mistral)|gte-(?:small|base|large|multilingual|qwen)|nomic-embed|arctic-embed|mxbai|jina-(?:embeddings|reranker|clip)|contriever|distiluse|potion-(?:base|multilingual|retrieval)|model2vec'
+  # image and video
+  clip: 'openai/clip|clip-vit|open-?clip|siglip2?'
+  dino: 'dinov[23]|grounding-?dino'
+  segment_anything: 'segment-anything|sam-?[23](?:\.1)?-hiera|facebook/sam|sam[23](?!\d)'
+  vit: 'vit-(?:tiny|small|base|large|huge)|google/vit'
+  segformer: 'segformer'
+  rt_detr: 'rt-?detr'
+  yolo: 'yolo-?v?\d{1,2}(?!\d)[a-z]?|yolo-?world'  # "yolo" alone is also a mode in coding agents
+  detr: 'detr-resnet|facebook/detr'
+  owl: 'owl-?vit|owlv2'
+  blip: 'blip-?2|blip-(?:image|vqa)|instructblip'
+  moondream: 'moondream'
+  ocr: 'paddleocr-vl|pp-ocrv\d|trocr|layoutlm(?:v\d)?|colpali|colqwen\d?'
+  rmbg: 'rmbg|birefnet'
+  florence: 'florence-?2'
+  depth_anything: 'depth-anything'
+  wan: 'wan-?2\.\d|wan-?video|wan-ai'
+  ltx: 'ltx-?(?:video|2)'
+  krea: 'krea-?2|flux-krea'
+  z_image: 'z-image'
+  trellis: 'trellis[.-]2|trellis-(?:image|text)|microsoft/trellis'
+  hidream: 'hidream'
+  chroma: 'chroma1|lodestones'  # "chroma" alone is usually the ChromaDB database
+  animatediff: 'animatediff'
+  kandinsky: 'kandinsky-?\d'
+  # audio
+  omnivoice: 'omnivoice'
+  wav2vec: 'wav2vec2?|wavlm'
+  mms: 'mms-(?:\d+m|tts|1b)'
+  clap: 'laion/clap|clap-htsat'
+  musicgen: 'musicgen'
+  canary: 'canary-(?:1b|180m|qwen)'
+  ace_step: 'ace-step'
+  stable_audio: 'stable-audio'
+  parakeet: 'parakeet-(?:tdt|ctc|rnnt|ultra|unified|realtime)'
+  kokoro: 'kokoro-?(?:82m|tts|onnx)|hexgrad'
+  pyannote: 'pyannote'
+  tts: 'xtts|chatterbox|f5-?tts|cosyvoice\d?|vibevoice|fish-?speech|index-?tts\d?|orpheus-(?:3b|tts)|kyutai'
+
+# weight formats
+formats:
+  gguf: 'gguf'
+  safetensors: 'safetensors'
+  gptq: 'gptq'
+  awq: 'awq(?!\d)'
+  fp8: 'fp8'
+  nvfp4: 'nvfp4|mxfp4'
+  bnb: 'bnb-[48]-?bit|nf4'
+  onnx: 'onnx'
+  mlx: 'mlx-community|mlx-\d(?:\.\d)?-?bit'  # "mlx" alone is a framework
+
+# links to models, without other sections of the site
+links:
+  hf_link: '(?:huggingface\.co|hf\.co)/(?!(?:docs|datasets|spaces|papers|blog|api|join|settings|models|chat|learn|posts|collections|organizations|social-thumbnails)\b)[\w.-]+/[\w.-]+'

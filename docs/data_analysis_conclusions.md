@@ -15,6 +15,7 @@
 | `ReleaseEvent` | `published` |
 
 - All other event types are dropped.
+- Keywords and matching rules are in `config/model_families.yaml`.
 - Keywords are searched in `repo_name`, `ref`, `text_title`, `text_body` and `issue_body`.
 - `text_body` and `issue_body` are truncated to 20,000 characters.
 - Bots are flagged with `is_bot`, not removed.
@@ -45,7 +46,7 @@ GH Archive reports a new repository as the creation of its default branch. NiFi 
 | Use case | Level | Calculation | Bots |
 |---|---|---|---|
 | Problems per model | family and exact model | Families: number of unique problem issues. Exact models: the same number per day of model availability within the data window, for models with at least 10 issues | kept, flagged |
-| Problems per weight format | GGUF, safetensors, FP8 | Number of unique problem issues | kept, flagged |
+| Problems per weight format | GGUF, safetensors, FP8, NVFP4, ONNX | Number of unique problem issues | kept, flagged |
 | Time to adoption | exact model | Days from `created_at` to the first mention in any event, within 30 days, and the number of distinct repositories that mentioned the model in that time. Models without a mention stay in the results with an empty number of days and 0 repositories. Models published from 1 March to 2 May 2026 | excluded |
 | Anomalies in new branches and repositories | family | Hourly for families with a median of at least 5 events per hour, daily for the others | excluded |
 
