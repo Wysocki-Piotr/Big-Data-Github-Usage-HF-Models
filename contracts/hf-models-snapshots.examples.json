@@ -1,0 +1,13 @@
+[
+  {
+    "model_id": "example-org/Example-8B-Instruct-GGUF",
+    "created_at": "2026-04-02T09:30:00.000Z",
+    "tags": ["gguf", "text-generation", "base_model:example-org/Example-8B-Instruct", "license:apache-2.0"],
+    "likes": 340,
+    "downloads_30d": 125000,
+    "downloads_all_time": 910000,
+    "snapshot_date": "2026-12-20",
+    "ingested_at": "2026-12-20T02:00:00Z",
+    "schema_version": 1
+  }
+]

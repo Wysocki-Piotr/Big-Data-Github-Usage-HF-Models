@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gh-events-filtered",
+  "description": "One GitHub event that passed the NiFi filter. Kafka key: repo_id. Every field is always present; null means that the event type does not have the value.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id", "event_type", "created_at", "repo_id", "repo_name", "actor_login", "action", "ref",
+    "is_default_branch", "text_title", "text_body", "issue_body", "issue_number", "labels",
+    "matched_keywords", "is_bot", "ingested_at", "schema_version"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "minLength": 1, "description": "Unique event ID, used for deduplication." },
+    "event_type": {
+      "enum": [
+        "PushEvent", "CreateEvent", "IssuesEvent", "IssueCommentEvent",
+        "PullRequestReviewCommentEvent", "PullRequestEvent", "ReleaseEvent"
+      ]
+    },
+    "created_at": { "$ref": "#/$defs/timestamp", "description": "Time of the event." },
+    "repo_id": { "type": "string", "minLength": 1 },
+    "repo_name": { "type": "string", "pattern": "^[^/]+/[^/]+$", "description": "owner/name" },
+    "actor_login": { "type": "string" },
+    "action": {
+      "enum": ["opened", "closed", "reopened", "created", "merged", "published", null],
+      "description": "null for PushEvent and CreateEvent."
+    },
+    "ref": {
+      "type": ["string", "null"],
+      "description": "Branch of a push, creation or pull request, or the tag of a release."
+    },
+    "is_default_branch": {
+      "type": ["boolean", "null"],
+      "description": "CreateEvent of a branch: true when ref equals master_branch, which marks a new repository. Otherwise null."
+    },
+    "text_title": { "type": ["string", "null"], "description": "Title of the issue or pull request, or name of the release." },
+    "text_body": {
+      "type": ["string", "null"],
+      "maxLength": 20000,
+      "description": "Text of the comment, issue or release, or description of the repository."
+    },
+    "issue_body": {
+      "type": ["string", "null"],
+      "maxLength": 20000,
+      "description": "Description of the commented issue or pull request. Only for IssueCommentEvent."
+    },
+    "issue_number": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "Only for issues. null for pull requests and comments on them."
+    },
+    "labels": { "type": "array", "items": { "type": "string" }, "description": "Labels of the issue or pull request, empty when there are none." },
+    "matched_keywords": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "is_bot": { "type": "boolean" },
+    "ingested_at": { "$ref": "#/$defs/timestamp", "description": "Time of processing in NiFi." },
+    "schema_version": { "const": 1 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "event_type": { "const": "IssuesEvent" } } },
+      "then": { "properties": { "issue_number": { "type": "integer" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "enum": ["IssuesEvent", "IssueCommentEvent"] } } },
+      "else": { "properties": { "issue_number": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "IssueCommentEvent" } } },
+      "else": { "properties": { "issue_body": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "CreateEvent" } } },
+      "else": { "properties": { "is_default_branch": { "type": "null" } } }
+    }
+  ],
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  }
+}

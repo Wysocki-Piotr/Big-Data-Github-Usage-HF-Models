@@ -1,0 +1,21 @@
+# Sekrety (w repo tylko .env.example)
+.env
+
+# Dane: pobierane skryptami, nie trafiają do repo
+data/samples/*.json.gz
+data/hf_snapshots/
+inbox/
+
+# Logi i błędy z przepływów
+/logs/
+/errors/
+
+# Python / Jupyter / Spark
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log
