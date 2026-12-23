@@ -1,0 +1,20 @@
+# HBase tables with the results of the Spark jobs (part B writes to them).
+# Column family: d. Column names are the same as in analytics.*, values are UTF-8 text.
+# scripts/init_hbase.sh runs these lines and skips what already exists: one "create" per line.
+
+create_namespace 'bigdata'
+
+# model_id#yyyyMMdd
+create 'bigdata:model_daily', {NAME => 'd', VERSIONS => 1}
+
+# model_id#category#yyyyMMdd
+create 'bigdata:model_issues', {NAME => 'd', VERSIONS => 1}
+
+# format#yyyyMMdd
+create 'bigdata:format_issues', {NAME => 'd', VERSIONS => 1}
+
+# yyyyMMddHH#model_id
+create 'bigdata:anomalies', {NAME => 'd', VERSIONS => 1}
+
+# model_id (time to adoption has one result per model, so there is no date in the key)
+create 'bigdata:model_adoption', {NAME => 'd', VERSIONS => 1}

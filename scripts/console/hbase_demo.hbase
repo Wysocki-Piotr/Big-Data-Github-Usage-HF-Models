@@ -1,0 +1,22 @@
+# Example reads for the presentation. Run:
+#   docker exec -it bigdata-hbase-master hbase shell /console/hbase_demo.hbase
+# Replace the example keys with real ones after the Spark jobs have written the results.
+
+list_namespace_tables 'bigdata'
+
+# History of one model
+scan 'bigdata:model_daily', {ROWPREFIXFILTER => 'Qwen/Qwen3-8B#', LIMIT => 30}
+
+# Problems of one model by category
+scan 'bigdata:model_issues', {ROWPREFIXFILTER => 'Qwen/Qwen3-8B#', LIMIT => 30}
+
+# One weight format on one day: a random read by the full key
+get 'bigdata:format_issues', 'gguf#20260415'
+
+# Time to adoption of one model
+get 'bigdata:model_adoption', 'Qwen/Qwen3-8B'
+
+# Anomalies from one day
+scan 'bigdata:anomalies', {ROWPREFIXFILTER => '20260415', LIMIT => 30}
+
+exit
