@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<configuration>
+  <property><name>hive.metastore.uris</name><value>thrift://hive-metastore:9083</value></property>
+  <property><name>hive.metastore.warehouse.dir</name><value>hdfs://namenode:9000/warehouse</value></property>
+  <property><name>hive.metastore.event.db.notification.api.auth</name><value>false</value></property>
+  <property><name>hive.server2.enable.doAs</name><value>false</value></property>
+  <!-- There is no YARN: Hive only defines tables and answers small control queries -->
+  <property><name>hive.execution.engine</name><value>mr</value></property>
+  <property><name>mapreduce.framework.name</name><value>local</value></property>
+  <!-- Files are added by NiFi, so statistics in the metastore are not up to date -->
+  <property><name>hive.compute.query.using.stats</name><value>false</value></property>
+</configuration>

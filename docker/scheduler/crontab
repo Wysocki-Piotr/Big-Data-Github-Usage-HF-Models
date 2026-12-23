@@ -1,0 +1,16 @@
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# All times are UTC. Every job writes to logs/<job>/<date>.log.
+# minute hour day month weekday  command
+
+# GH Archive: new hourly file; the runs at :25 and :45 retry the ones not published yet
+5,25,45 * * * *  bash /project/scripts/cron_run.sh gh_hourly python3 scripts/gh_archive.py hourly
+
+# Makes files written by NiFi visible in the Hive tables
+55 * * * *       bash /project/scripts/cron_run.sh hive_partitions bash scripts/console/hive_partitions.sh
+
+# Spark jobs for the previous day
+0 3 * * *        bash /project/scripts/cron_run.sh spark_daily bash scripts/run_spark_jobs.sh
+
+# The daily Hugging Face snapshot is scheduled in NiFi (group "Hugging Face to Kafka")

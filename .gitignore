@@ -19,3 +19,6 @@ __pycache__/
 spark-warehouse/
 metastore_db/
 derby.log
+
+# Download progress of scripts/gh_archive.py
+data/state/

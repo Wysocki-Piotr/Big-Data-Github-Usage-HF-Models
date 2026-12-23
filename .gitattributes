@@ -1,0 +1,11 @@
+# Files that run inside Linux containers must keep LF endings, also when cloned on Windows
+*.sh text eol=lf
+*.py text eol=lf
+*.groovy text eol=lf
+*.hbase text eol=lf
+*.sql text eol=lf
+*.xml text eol=lf
+*.yaml text eol=lf
+*.txt text eol=lf
+Dockerfile text eol=lf
+crontab text eol=lf

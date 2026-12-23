@@ -1,0 +1,352 @@
+# Usage: see README.md. Web UIs are published only on 127.0.0.1.
+name: bigdata
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  # ---------- Kafka (one broker, KRaft) ----------
+  kafka:
+    <<: *logging
+    image: ${KAFKA_IMAGE}
+    container_name: bigdata-kafka
+    hostname: kafka
+    mem_limit: 1g
+    restart: unless-stopped
+    ports: ["127.0.0.1:29092:29092"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,HOST://:29092
+      # Containers use kafka:9092, programs on the host use localhost:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes: ["kafka-data:/var/lib/kafka/data"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/9092"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # ---------- HDFS ----------
+  namenode:
+    <<: *logging
+    image: ${HADOOP_IMAGE}
+    container_name: bigdata-namenode
+    hostname: namenode
+    user: root
+    mem_limit: 1g
+    restart: unless-stopped
+    command: ["bash", "-c", "[ -d /data/nn/current ] || /opt/hadoop/bin/hdfs namenode -format -nonInteractive; exec /opt/hadoop/bin/hdfs namenode"]
+    ports: ["127.0.0.1:9870:9870"]
+    environment:
+      HDFS_NAMENODE_OPTS: -Xmx512m
+    volumes:
+      - namenode-data:/data
+      - ./docker/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./docker/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/9870"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  datanode:
+    <<: *logging
+    image: ${HADOOP_IMAGE}
+    container_name: bigdata-datanode
+    hostname: datanode
+    user: root
+    mem_limit: 768m
+    restart: unless-stopped
+    command: ["/opt/hadoop/bin/hdfs", "datanode"]
+    environment:
+      HDFS_DATANODE_OPTS: -Xmx384m
+    volumes:
+      - datanode-data:/data
+      - ./docker/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./docker/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    depends_on:
+      namenode: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/9864"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # ---------- Hive ----------
+  metastore-db:
+    <<: *logging
+    image: ${POSTGRES_IMAGE}
+    container_name: bigdata-metastore-db
+    mem_limit: 256m
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: metastore
+      POSTGRES_USER: hive
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["metastore-db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hive -d metastore"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  hive-metastore:
+    <<: *logging
+    build: &hive-build
+      context: docker/hive
+      args:
+        HIVE_VERSION: ${HIVE_VERSION}
+        POSTGRES_JDBC_VERSION: ${POSTGRES_JDBC_VERSION}
+    image: bigdata/hive:${HIVE_VERSION}
+    platform: linux/amd64
+    container_name: bigdata-hive-metastore
+    hostname: hive-metastore
+    mem_limit: 1g
+    restart: unless-stopped
+    entrypoint: ["bash", "/start-metastore.sh"]
+    environment:
+      HADOOP_CLIENT_OPTS: >-
+        -Xmx512m
+        -Djavax.jdo.option.ConnectionDriverName=org.postgresql.Driver
+        -Djavax.jdo.option.ConnectionURL=jdbc:postgresql://metastore-db:5432/metastore
+        -Djavax.jdo.option.ConnectionUserName=hive
+        -Djavax.jdo.option.ConnectionPassword=${POSTGRES_PASSWORD}
+    volumes: &hive-volumes
+      - ./docker/hive/start-metastore.sh:/start-metastore.sh:ro
+      - ./docker/hive/hive-site.xml:/opt/hive/conf/hive-site.xml:ro
+      - ./docker/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./docker/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./hive:/hive-sql:ro
+    depends_on:
+      metastore-db: { condition: service_healthy }
+      datanode: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/9083"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  hiveserver2:
+    <<: *logging
+    build: *hive-build
+    image: bigdata/hive:${HIVE_VERSION}
+    platform: linux/amd64
+    container_name: bigdata-hiveserver2
+    hostname: hiveserver2
+    mem_limit: 1536m
+    restart: unless-stopped
+    entrypoint: ["/opt/hive/bin/hive", "--skiphadoopversion", "--skiphbasecp", "--service", "hiveserver2"]
+    environment:
+      HADOOP_CLIENT_OPTS: -Xmx1g
+    ports: ["127.0.0.1:10000:10000"]
+    volumes: *hive-volumes
+    depends_on:
+      hive-metastore: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/10000"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+
+  # ---------- NiFi ----------
+  nifi:
+    <<: *logging
+    image: ${NIFI_IMAGE}
+    container_name: bigdata-nifi
+    hostname: nifi
+    mem_limit: 3500m
+    restart: unless-stopped
+    # Plain HTTP without a login, so the port must stay on 127.0.0.1
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      NIFI_WEB_HTTP_PORT: 8080
+      NIFI_WEB_HTTP_HOST: 0.0.0.0
+      NIFI_JVM_HEAP_INIT: 512m
+      NIFI_JVM_HEAP_MAX: ${NIFI_HEAP}
+      # Read by InvokeHTTP as an environment variable, so the token is never saved in the flow
+      HF_AUTH_HEADER: Bearer ${HF_TOKEN}
+      TZ: UTC
+    volumes:
+      - nifi-conf:/opt/nifi/nifi-current/conf
+      - nifi-database:/opt/nifi/nifi-current/database_repository
+      - nifi-flowfile:/opt/nifi/nifi-current/flowfile_repository
+      - nifi-content:/opt/nifi/nifi-current/content_repository
+      - nifi-provenance:/opt/nifi/nifi-current/provenance_repository
+      - nifi-state:/opt/nifi/nifi-current/state
+      - ./docker/hadoop:/opt/bigdata/hadoop:ro
+      - ./nifi/scripts:/opt/bigdata/scripts:ro
+      - ./config:/opt/bigdata/config:ro
+      - ./inbox:/opt/bigdata/inbox
+      - ./errors:/opt/bigdata/errors
+      - ./logs/nifi:/opt/bigdata/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/nifi-api/flow/about"]
+      interval: 15s
+      timeout: 10s
+      retries: 30
+      start_period: 90s
+
+  # ---------- Scheduler: cron and console scripts ----------
+  scheduler:
+    <<: *logging
+    build: docker/scheduler
+    image: bigdata/scheduler
+    container_name: bigdata-scheduler
+    mem_limit: 512m
+    restart: unless-stopped
+    environment: &scheduler-env
+      HF_TOKEN: ${HF_TOKEN}
+      SPARK_CONTAINER: ${SPARK_CONTAINER}
+      SPARK_SUBMIT_ARGS: ${SPARK_SUBMIT_ARGS}
+      TZ: UTC
+    volumes: &scheduler-volumes
+      - .:/project
+      # Lets the scripts run commands in the other containers (docker exec).
+      # This gives the container full control over Docker, so it publishes no ports.
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  # Runs once after start: topics, HDFS directories, Hive tables, NiFi flow. Safe to repeat.
+  init:
+    <<: *logging
+    build: docker/scheduler
+    image: bigdata/scheduler
+    container_name: bigdata-init
+    command: ["bash", "scripts/init.sh"]
+    environment: *scheduler-env
+    volumes: *scheduler-volumes
+    depends_on:
+      kafka: { condition: service_healthy }
+      datanode: { condition: service_healthy }
+      hiveserver2: { condition: service_healthy }
+      nifi: { condition: service_healthy }
+
+  # ---------- HBase (profile "hbase") ----------
+  zookeeper:
+    <<: *logging
+    profiles: [hbase]
+    image: ${ZOOKEEPER_IMAGE}
+    container_name: bigdata-zookeeper
+    hostname: zookeeper
+    mem_limit: 384m
+    restart: unless-stopped
+    environment:
+      JVMFLAGS: -Xmx192m
+    volumes:
+      - zookeeper-data:/data
+      - zookeeper-log:/datalog
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/2181"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  hbase-master:
+    <<: *logging
+    profiles: [hbase]
+    build: &hbase-build
+      context: docker/hbase
+      args: { HBASE_VERSION: "${HBASE_VERSION}" }
+    image: bigdata/hbase:${HBASE_VERSION}
+    container_name: bigdata-hbase-master
+    hostname: hbase-master
+    mem_limit: 1g
+    restart: unless-stopped
+    command: ["master", "start"]
+    ports: ["127.0.0.1:16010:16010"]
+    environment: { HBASE_HEAPSIZE: 512m }
+    volumes: &hbase-volumes
+      - ./docker/hbase/hbase-site.xml:/opt/hbase/conf/hbase-site.xml:ro
+      - ./docker/hadoop/core-site.xml:/opt/hbase/conf/core-site.xml:ro
+      - ./docker/hadoop/hdfs-site.xml:/opt/hbase/conf/hdfs-site.xml:ro
+      - ./scripts/console:/console:ro
+    depends_on:
+      zookeeper: { condition: service_healthy }
+      datanode: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/16010"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  hbase-regionserver:
+    <<: *logging
+    profiles: [hbase]
+    build: *hbase-build
+    image: bigdata/hbase:${HBASE_VERSION}
+    container_name: bigdata-hbase-regionserver
+    hostname: hbase-regionserver
+    mem_limit: 1536m
+    restart: unless-stopped
+    command: ["regionserver", "start"]
+    environment: { HBASE_HEAPSIZE: 1g }
+    volumes: *hbase-volumes
+    depends_on:
+      hbase-master: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/16030"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  hbase-thrift:
+    <<: *logging
+    profiles: [hbase]
+    build: *hbase-build
+    image: bigdata/hbase:${HBASE_VERSION}
+    container_name: bigdata-hbase-thrift
+    hostname: hbase-thrift
+    mem_limit: 512m
+    restart: unless-stopped
+    command: ["thrift", "start", "-p", "9090"]
+    ports: ["127.0.0.1:9090:9090"]
+    environment: { HBASE_HEAPSIZE: 256m }
+    volumes: *hbase-volumes
+    depends_on:
+      hbase-regionserver: { condition: service_healthy }
+
+  # Runs once after start and creates the tables. Safe to repeat.
+  hbase-init:
+    <<: *logging
+    profiles: [hbase]
+    build: docker/scheduler
+    image: bigdata/scheduler
+    container_name: bigdata-hbase-init
+    command: ["bash", "scripts/init_hbase.sh"]
+    volumes: *scheduler-volumes
+    depends_on:
+      hbase-regionserver: { condition: service_healthy }
+
+volumes:
+  kafka-data:
+  namenode-data:
+  datanode-data:
+  metastore-db-data:
+  nifi-conf:
+  nifi-database:
+  nifi-flowfile:
+  nifi-content:
+  nifi-provenance:
+  nifi-state:
+  zookeeper-data:
+  zookeeper-log:
