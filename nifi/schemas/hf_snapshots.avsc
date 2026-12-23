@@ -1,0 +1,17 @@
+{
+  "type": "record",
+  "name": "hf_model_snapshot",
+  "namespace": "bigdata",
+  "doc": "Avro version of contracts/hf-models-snapshots.schema.json",
+  "fields": [
+    {"name": "model_id", "type": "string"},
+    {"name": "created_at", "type": "string"},
+    {"name": "tags", "type": {"type": "array", "items": "string"}},
+    {"name": "likes", "type": "long"},
+    {"name": "downloads_30d", "type": "long"},
+    {"name": "downloads_all_time", "type": "long"},
+    {"name": "snapshot_date", "type": "string"},
+    {"name": "ingested_at", "type": "string"},
+    {"name": "schema_version", "type": "int"}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "type": "record",
+  "name": "gh_event",
+  "namespace": "bigdata",
+  "doc": "Avro version of contracts/gh-events-filtered.schema.json",
+  "fields": [
+    {"name": "event_id", "type": "string"},
+    {"name": "event_type", "type": "string"},
+    {"name": "created_at", "type": "string"},
+    {"name": "repo_id", "type": "string"},
+    {"name": "repo_name", "type": "string"},
+    {"name": "actor_login", "type": "string"},
+    {"name": "action", "type": ["null", "string"], "default": null},
+    {"name": "ref", "type": ["null", "string"], "default": null},
+    {"name": "is_default_branch", "type": ["null", "boolean"], "default": null},
+    {"name": "text_title", "type": ["null", "string"], "default": null},
+    {"name": "text_body", "type": ["null", "string"], "default": null},
+    {"name": "issue_body", "type": ["null", "string"], "default": null},
+    {"name": "issue_number", "type": ["null", "long"], "default": null},
+    {"name": "labels", "type": {"type": "array", "items": "string"}},
+    {"name": "matched_keywords", "type": {"type": "array", "items": "string"}},
+    {"name": "is_bot", "type": "boolean"},
+    {"name": "ingested_at", "type": "string"},
+    {"name": "schema_version", "type": "int"}
+  ]
+}
