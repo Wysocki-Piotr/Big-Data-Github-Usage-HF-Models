@@ -18,7 +18,7 @@ Hugging Face API ─────────────(NiFi, daily)───�
 | Message formats | `contracts/` |
 | Rules agreed after the data analysis | `docs/data_analysis_conclusions.md` |
 
-**Status:** data flows from both sources to the Hive tables `raw.*`. The Spark jobs are not written yet, so `curated.*`, `analytics.*` and the HBase tables are empty. The tests are in `docs/testy.md`.
+**Status:** data flows from both sources to the Hive tables `raw.*`. The first Spark job builds `curated.hf_models`; `analytics.*` and the HBase tables are still empty. The tests are in `docs/testy.md`.
 
 ## Requirements
 
@@ -94,6 +94,16 @@ Jobs and notebooks read the Hive tables directly, for example `spark.table("raw.
 
 ```bash
 docker compose exec spark-master /opt/spark/bin/spark-sql -e "SELECT count(*) FROM raw.gh_events"
+```
+
+One job for one day, and the tests of all jobs:
+
+```bash
+docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/curated_hf_models.py --date 2026-12-29
+```
+
+```bash
+docker compose exec spark-master python3 -m pytest /project/spark/tests
 ```
 
 The worker has 2 cores and 3 GB. An open notebook holds one core and 1 GB until its kernel is shut down, so a second notebook may wait for resources.
