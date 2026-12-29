@@ -241,6 +241,68 @@ services:
       hiveserver2: { condition: service_healthy }
       nifi: { condition: service_healthy }
 
+  # ---------- Spark ----------
+  # Jobs are started in this container by scripts/run_spark_jobs.sh, so it also runs their drivers
+  spark-master:
+    <<: *logging
+    build:
+      context: docker/spark
+      args: { SPARK_IMAGE: "${SPARK_IMAGE}" }
+    image: bigdata/spark
+    container_name: bigdata-spark-master
+    hostname: spark-master
+    mem_limit: 2g
+    restart: unless-stopped
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    ports: ["127.0.0.1:8090:8080"]
+    volumes: &spark-volumes
+      - .:/project
+      - ./docker/spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./docker/hadoop/core-site.xml:/opt/spark/conf/core-site.xml:ro
+      - ./docker/hadoop/hdfs-site.xml:/opt/spark/conf/hdfs-site.xml:ro
+      - ./docker/hive/hive-site.xml:/opt/spark/conf/hive-site.xml:ro
+    depends_on:
+      hive-metastore: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  spark-worker:
+    <<: *logging
+    image: bigdata/spark
+    pull_policy: never
+    container_name: bigdata-spark-worker
+    hostname: spark-worker
+    mem_limit: 4500m
+    restart: unless-stopped
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "--cores", "2", "--memory", "3g", "spark://spark-master:7077"]
+    volumes: *spark-volumes
+    depends_on:
+      spark-master: { condition: service_healthy }
+
+  jupyter:
+    <<: *logging
+    image: bigdata/spark
+    pull_policy: never
+    container_name: bigdata-jupyter
+    hostname: jupyter
+    mem_limit: 1536m
+    restart: unless-stopped
+    working_dir: /project/notebooks
+    # One core and 1 GB, so an open notebook does not block the daily jobs
+    command: ["/opt/spark/bin/pyspark", "--conf", "spark.cores.max=1", "--conf", "spark.executor.memory=1g"]
+    ports: ["127.0.0.1:8888:8888"]
+    environment:
+      PYSPARK_DRIVER_PYTHON: jupyter
+      PYSPARK_DRIVER_PYTHON_OPTS: lab --ip=0.0.0.0 --no-browser --allow-root
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN}
+    volumes: *spark-volumes
+    depends_on:
+      spark-master: { condition: service_healthy }
+
   # ---------- HBase (profile "hbase") ----------
   zookeeper:
     <<: *logging

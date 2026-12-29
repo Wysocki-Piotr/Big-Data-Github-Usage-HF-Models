@@ -18,12 +18,12 @@ Hugging Face API ─────────────(NiFi, daily)───�
 | Message formats | `contracts/` |
 | Rules agreed after the data analysis | `docs/data_analysis_conclusions.md` |
 
-**Status:** part A (ingest and infrastructure) is written but has not been started yet. The tests to run are in `docs/testy.md`.
+**Status:** data flows from both sources to the Hive tables `raw.*`. The Spark jobs are not written yet, so `curated.*`, `analytics.*` and the HBase tables are empty. The tests are in `docs/testy.md`.
 
 ## Requirements
 
 - Docker with Compose 2.20 or newer. On Windows and macOS: Docker Desktop.
-- Memory for Docker: up to about 10 GB without HBase and 14 GB with HBase (sum of the limits in `docker-compose.yaml`), plus what the Spark containers need.
+- Memory for Docker: up to about 18 GB without HBase and 22 GB with HBase (sum of the limits in `docker-compose.yaml`; normal use is lower). On Windows set it with `memory=` in `%USERPROFILE%\.wslconfig`.
 - About 20 GB of free disk space for images and data. The backfill downloads about 50 GB in total, but only a few files wait on the disk at a time.
 - An x86-64 processor is recommended: the Hive image has no ARM version and is emulated there.
 
@@ -35,7 +35,7 @@ Hugging Face API ─────────────(NiFi, daily)───�
    cp .env.example .env
    ```
 
-2. Build and start everything. The first start takes several minutes, mostly for downloading images. Three images are built locally: `bigdata/scheduler`, `bigdata/hive` and `bigdata/hbase`.
+2. Build and start everything. The first start takes several minutes, mostly for downloading images. Four images are built locally: `bigdata/scheduler`, `bigdata/hive`, `bigdata/hbase` and `bigdata/spark`.
 
    ```bash
    docker compose up -d --build
@@ -60,10 +60,12 @@ The hourly download and the daily snapshot now run on their own.
 | NiFi | http://localhost:8080/nifi |
 | HDFS | http://localhost:9870 |
 | HBase | http://localhost:16010 |
+| Spark | http://localhost:8090 |
+| Jupyter | http://localhost:8888/lab?token=bigdata (`JUPYTER_TOKEN` in `.env`) |
 | Hive (JDBC) | `jdbc:hive2://localhost:10000/` |
 | Kafka (from the host) | `localhost:29092` |
 
-There are no logins, so all ports are open only on `127.0.0.1`. Do not publish them on the network. The scheduler container controls Docker through its socket.
+Apart from the Jupyter token there are no logins, so all ports are open only on `127.0.0.1`. Do not publish them on the network. The scheduler container controls Docker through its socket.
 
 ### Backfill
 
@@ -84,7 +86,17 @@ Progress is in `logs/gh_backfill/`, hours that do not exist in GH Archive are in
 | 03:00 | Spark jobs from `config/spark_jobs.txt` for the previous day |
 | every 24 h and after a NiFi start | Hugging Face snapshot |
 
-Spark jobs run in the container set by `SPARK_CONTAINER` in `.env`. It must have this repository mounted at `/project`.
+Spark jobs run in the container set by `SPARK_CONTAINER` in `.env`. It has this repository mounted at `/project`.
+
+## Spark
+
+Jobs and notebooks read the Hive tables directly, for example `spark.table("raw.gh_events")`. In Jupyter the `spark` session is ready to use. Settings are in `docker/spark/spark-defaults.conf`.
+
+```bash
+docker compose exec spark-master /opt/spark/bin/spark-sql -e "SELECT count(*) FROM raw.gh_events"
+```
+
+The worker has 2 cores and 3 GB. An open notebook holds one core and 1 GB until its kernel is shut down, so a second notebook may wait for resources.
 
 ## Console scripts
 
