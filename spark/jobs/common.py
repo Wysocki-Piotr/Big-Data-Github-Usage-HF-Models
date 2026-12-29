@@ -1,4 +1,6 @@
-"""Shared by the Spark jobs: the keyword dictionary and the rules for model names."""
+"""Shared by the Spark jobs: the days to calculate, the keyword dictionary and the rules for model names."""
+import argparse
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
@@ -11,6 +13,22 @@ CONFIG = Path(__file__).resolve().parents[2] / "config"
 VARIANT_SUFFIX = (
     r"(?:-(?:gguf|safetensors|onnx|mlx|gptq|awq|bnb|nf4|nvfp4|mxfp4|fp8|fp16|bf16|int[48]|\d(?:\.\d)?-?bit))+$"
 )
+
+
+def days_from_arguments(description: str, arguments: list[str] | None = None) -> list[str]:
+    "Days chosen with --date, or with --from and --to (both included)."
+    parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--date", type=date.fromisoformat, help="one day, YYYY-MM-DD")
+    parser.add_argument("--from", dest="first", type=date.fromisoformat, help="first day of a period")
+    parser.add_argument("--to", dest="last", type=date.fromisoformat, help="last day of a period")
+    args = parser.parse_args(arguments)
+    if args.date and not args.first and not args.last:
+        args.first = args.last = args.date
+    elif args.date or not args.first or not args.last:
+        parser.error("use --date, or --from together with --to")
+    if args.first > args.last:
+        parser.error("--from is later than --to")
+    return [str(args.first + timedelta(days=n)) for n in range((args.last - args.first).days + 1)]
 
 
 def load_patterns(section: str) -> dict[str, str]:

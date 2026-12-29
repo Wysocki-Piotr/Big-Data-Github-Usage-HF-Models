@@ -1,16 +1,14 @@
-"""Builds one day of curated.gh_model_mentions: GitHub events joined with Hugging Face models.
+"""Builds curated.gh_model_mentions: GitHub events joined with Hugging Face models.
 
     spark-submit /project/spark/jobs/curated_gh_model_mentions.py --date 2026-04-18
+    spark-submit /project/spark/jobs/curated_gh_model_mentions.py --from 2026-03-01 --to 2026-05-31
 
 One row is one event and one family or model found in it, so an event can have several rows:
 count distinct events or issues, not rows. Every event has at least one row. model_id is null when
 only the family is known; family is null too when only a weight format or a link was found.
-Running it again replaces only the partition of that day.
+Running it again replaces only the partitions of the chosen days.
 """
-import argparse
-from datetime import date
-
-from common import VARIANT_SUFFIX, load_patterns, normalised_name, possible_model_names
+from common import VARIANT_SUFFIX, days_from_arguments, load_patterns, normalised_name, possible_model_names
 from pyspark.sql import Column, DataFrame, SparkSession
 from pyspark.sql import functions as F
 
@@ -93,27 +91,13 @@ def transform(events: DataFrame, models: DataFrame) -> DataFrame:
     )
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--date", type=date.fromisoformat, required=True, help="day of the events, YYYY-MM-DD")
-    day = parser.parse_args().date.isoformat()
-
-    spark = SparkSession.builder.appName(f"curated_gh_model_mentions {day}").enableHiveSupport().getOrCreate()
+def save_day(spark: SparkSession, day: str, models: DataFrame) -> bool:
+    "Replaces the partition of one day. Returns False when there are no events from that day."
     events = spark.table("raw.gh_events").where(F.col("event_date") == day)
     if events.isEmpty():
-        print(f"curated.gh_model_mentions: no events from {day}, nothing to do")
-        return
-    if not spark.catalog.tableExists("curated.hf_models"):
-        raise SystemExit("curated.hf_models does not exist, run curated_hf_models.py first")
+        print(f"{day}: no events, skipped", flush=True)
+        return False
 
-    # Hugging Face has no past snapshots, so events of every day are joined with the newest one
-    hf_models = spark.table("curated.hf_models")
-    newest = hf_models.agg(F.max("snapshot_date")).first()[0]
-    if newest is None:
-        raise SystemExit("curated.hf_models is empty, run curated_hf_models.py first")
-    models = named_models(hf_models.where(F.col("snapshot_date") == newest))
-
-    spark.sql(CREATE_TABLE)
     mentions = transform(events, models).coalesce(1)  # one day is small, so one file is enough
     mentions.createOrReplaceTempView("mentions")
     spark.sql(f"INSERT OVERWRITE TABLE curated.gh_model_mentions PARTITION (event_date = '{day}') "
@@ -125,8 +109,28 @@ def main() -> None:
         F.countDistinct(F.when(F.col("model_id").isNotNull(), F.col("event_id"))).alias("exact"),
         F.countDistinct("model_id").alias("models"),
     ).first()
-    print(f"curated.gh_model_mentions: {day}, {saved['events']} of {events.count()} events in {saved['rows']} rows; "
-          f"{saved['exact']} events name an exact model, {saved['models']} different models (snapshot {newest})")
+    print(f"{day}: {saved['events']} of {events.count()} events in {saved['rows']} rows; "
+          f"{saved['exact']} events name an exact model, {saved['models']} different models", flush=True)
+    return True
+
+
+def main() -> None:
+    days = days_from_arguments(__doc__)
+
+    spark = SparkSession.builder.appName(f"curated_gh_model_mentions {days[0]}").enableHiveSupport().getOrCreate()
+    if not spark.catalog.tableExists("curated.hf_models"):
+        raise SystemExit("curated.hf_models does not exist, run curated_hf_models.py first")
+
+    # Hugging Face has no past snapshots, so events of every day are joined with the newest one
+    hf_models = spark.table("curated.hf_models")
+    newest = hf_models.agg(F.max("snapshot_date")).first()[0]
+    if newest is None:
+        raise SystemExit("curated.hf_models is empty, run curated_hf_models.py first")
+    models = named_models(hf_models.where(F.col("snapshot_date") == newest)).cache()
+
+    spark.sql(CREATE_TABLE)
+    saved = sum(save_day(spark, day, models) for day in days)
+    print(f"curated.gh_model_mentions: {saved} of {len(days)} days saved, models from the snapshot {newest}")
 
 
 if __name__ == "__main__":
