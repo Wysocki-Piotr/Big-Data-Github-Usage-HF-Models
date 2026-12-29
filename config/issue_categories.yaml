@@ -1,0 +1,26 @@
+# Rules for technical problems in GitHub issues, used by spark/jobs/curated_gh_issue_problems.py.
+#
+# How to match:
+# - patterns are searched in the title and the description of an issue, without comments,
+# - with the same word boundaries as in model_families.yaml, so plurals must be in the pattern,
+# - an issue is a problem when it matches "categories" or "problem_words",
+# - "topics" count only for problems: a request for a quantized model is not a problem,
+# - a problem without any category or topic gets the category "other".
+
+# The pattern alone describes a problem
+categories:
+  oom: 'out[ -]of[ -](?:memory|vram)|outofmemory(?:error)?|oom(?:s|ed|-?kill(?:s|ed|er)?)?|(?:not enough|insufficient|ran out of|runs? out of|running out of|exceed(?:s|ed|ing)?) (?:the )?(?:available |free |gpu |system |video )*(?:memory|vram|ram)|memory leaks?|failed to allocate'
+  performance: 'slow(?:s|er|ly|ness|down|downs)?|high latency|(?:low|poor|bad) (?:performance|throughput)|performance (?:regressions?|issues?|problems?|drops?|degradation)|bottlenecks?|takes? (?:too|so|very|extremely) long'
+  installation: 'modulenotfounderror|no module named|importerror|cannot import name|dll load failed|undefined symbol|could not find a version that satisfies|(?:dependency|package) conflicts?|(?:missing|unmet|conflicting) (?:dependenc(?:y|ies)|packages?)|could not build wheels?|failed (?:to )?build(?:ing)? wheels?|(?:fail(?:s|ed|ing|ures?)?|errors?|unable|cannot|problems?)[^.\n]{0,30} install(?:s|ed|ing|ation)?|install(?:s|ed|ing|ation)? (?:fail(?:s|ed|ing|ures?)?|errors?|problems?|issues?)'
+  version_incompatibility: 'incompatib(?:le|ility|ilities)|not compatible|version (?:mismatch(?:es)?|conflicts?)|no longer (?:works?|supported)|(?:after|since) (?:the |an )?(?:last |latest |recent )?(?:updat(?:e|ing)|upgrad(?:e|ing))|(?:unknown|unrecognized|unsupported) (?:model )?(?:architecture|model type|version)|does not recognize this architecture|worked (?:before|fine (?:in|with|on|before))'
+  weight_format: '(?:fail(?:s|ed|ing|ures?)?|errors?|unable|cannot|crash(?:es|ed)?)[^.\n]{0,30} (?:load(?:ing)?|convert(?:ing)?|export(?:ing)?|read(?:ing)?|open(?:ing)?|pars(?:e|ing))[^.\n]{0,40} (?:gguf|safetensors|onnx|checkpoints?|weights)|(?:gguf|safetensors|onnx|checkpoints?|weights) (?:files? )?(?:is |are )?(?:corrupt(?:ed)?|invalid|broken|missing)|invalid magic|(?:missing|unexpected) (?:keys?|tensors?) in|(?:tensor|shape|size) mismatch(?:es)?'
+
+topics:
+  quantization: '(?:de|re)?quanti[sz](?:e|es|ed|er|ers|ing|ation|ations)|quants?|bitsandbytes'
+
+problem_words:
+  error: '[a-z]*(?:errors?|exceptions?)|tracebacks?|stack ?traces?'
+  failure: 'fail(?:s|ed|ing|ures?)?'
+  crash: 'crash(?:es|ed|ing)?|segfaults?|segmentation fault|core dumped'
+  bug: 'bugs?|broken|regressions?(?! tests?)'
+  not_working: '(?:not|never|stopped|stops) work(?:s|ing)?|(?:does|do|did)n.?t work|cannot (?:load|run|start|open|use|connect)|unable to|hangs?|hanging|stuck|freez(?:es|ing)|gibberish|garbage|(?:wrong|incorrect) (?:outputs?|results?|answers?|responses?)'

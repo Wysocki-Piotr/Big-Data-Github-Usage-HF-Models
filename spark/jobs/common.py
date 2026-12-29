@@ -1,10 +1,10 @@
-"""Shared by the Spark jobs: the days to calculate, the keyword dictionary and the rules for model names."""
+"""Shared by the Spark jobs: the days to calculate, saving to Hive, dictionaries and the rules for model names."""
 import argparse
 from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
-from pyspark.sql import Column
+from pyspark.sql import Column, DataFrame, SparkSession
 from pyspark.sql import functions as F
 
 CONFIG = Path(__file__).resolve().parents[2] / "config"
@@ -31,9 +31,23 @@ def days_from_arguments(description: str, arguments: list[str] | None = None) ->
     return [str(args.first + timedelta(days=n)) for n in range((args.last - args.first).days + 1)]
 
 
-def load_patterns(section: str) -> dict[str, str]:
-    "Reads one section of config/model_families.yaml: families, formats or links."
-    with open(CONFIG / "model_families.yaml", encoding="utf-8") as file:
+def require_tables(spark: SparkSession, *tables: str) -> None:
+    "Stops the job with a clear message when an earlier job was not run yet."
+    missing = [table for table in tables if not spark.catalog.tableExists(table)]
+    if missing:
+        raise SystemExit(f"Missing tables: {', '.join(missing)}. Run the jobs that build them first")
+
+
+def replace_partition(rows: DataFrame, table: str, column: str, value: str) -> None:
+    "Saves the rows as one partition of the table. Other partitions stay unchanged."
+    rows.coalesce(1).createOrReplaceTempView("new_rows")  # results are small, so one file is enough
+    rows.sparkSession.sql(f"INSERT OVERWRITE TABLE {table} PARTITION ({column} = '{value}') "
+                          f"SELECT {', '.join(rows.columns)} FROM new_rows")
+
+
+def load_patterns(section: str, file_name: str = "model_families.yaml") -> dict[str, str]:
+    "Reads one section of a dictionary from config/."
+    with open(CONFIG / file_name, encoding="utf-8") as file:
         return yaml.safe_load(file)[section]
 
 

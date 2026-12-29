@@ -9,7 +9,7 @@ Hugging Face API ──(daily)────┘                            raw.*  
                                                                           analytics.*
 ```
 
-Not ready yet: the jobs that build `analytics.*` and write the results to HBase.
+Not ready yet: weight formats, time to adoption, anomalies and writing the results to HBase.
 
 ## Requirements
 
@@ -92,12 +92,30 @@ GitHub events matched with the models:
 docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/curated_gh_model_mentions.py --from 2026-03-01 --to 2026-05-31
 ```
 
-Both can be repeated: they replace the results of the chosen days.
+Issues that describe a technical problem:
+
+```bash
+docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/curated_gh_issue_problems.py --from 2026-03-01 --to 2026-05-31
+```
+
+Number of these issues for each family and model, by day:
+
+```bash
+docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/analytics_model_issues.py --from 2026-03-01 --to 2026-05-31
+```
+
+Ranking of families and models for the whole period:
+
+```bash
+docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/analytics_model_issue_ranking.py --from 2026-03-01 --to 2026-05-31
+```
+
+Run the jobs in this order. Each one can be repeated: it replaces the results of the chosen days.
 
 ### 6. See the results
 
 ```bash
-docker compose exec spark-master /opt/spark/bin/spark-sql -e "SELECT model_id, count(DISTINCT event_id) AS events FROM curated.gh_model_mentions WHERE model_id IS NOT NULL GROUP BY model_id ORDER BY events DESC LIMIT 20"
+docker compose exec spark-master /opt/spark/bin/spark-sql -e "SELECT position, name, issues, issues_without_bots FROM analytics.model_issue_ranking WHERE level = 'family' AND category = 'all' ORDER BY position LIMIT 20"
 ```
 
 ## Everyday use
