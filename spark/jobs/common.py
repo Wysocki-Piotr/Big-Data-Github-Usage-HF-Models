@@ -38,6 +38,17 @@ def require_tables(spark: SparkSession, *tables: str) -> None:
         raise SystemExit(f"Missing tables: {', '.join(missing)}. Run the jobs that build them first")
 
 
+def read_period(spark: SparkSession, table: str, days: list[str]) -> DataFrame:
+    "Rows of the table from the chosen days. Warns about missing days and stops the job when there are none."
+    rows = spark.table(table).where(F.col("event_date").between(days[0], days[-1]))
+    found = rows.select("event_date").distinct().count()
+    if found == 0:
+        raise SystemExit(f"{table} has no data from {days[0]} to {days[-1]}")
+    if found < len(days):
+        print(f"WARNING: {table} has only {found} of {len(days)} days, the results are not complete")
+    return rows
+
+
 def replace_partition(rows: DataFrame, table: str, column: str, value: str) -> None:
     "Saves the rows as one partition of the table. Other partitions stay unchanged."
     rows.coalesce(1).createOrReplaceTempView("new_rows")  # results are small, so one file is enough

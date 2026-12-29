@@ -9,7 +9,7 @@ Hugging Face API ──(daily)────┘                            raw.*  
                                                                           analytics.*
 ```
 
-Not ready yet: weight formats, time to adoption, anomalies and writing the results to HBase.
+Not ready yet: time to adoption, anomalies and writing the results to HBase.
 
 ## Requirements
 
@@ -108,6 +108,18 @@ Ranking of families and models for the whole period:
 
 ```bash
 docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/analytics_model_issue_ranking.py --from 2026-03-01 --to 2026-05-31
+```
+
+Problem issues for each weight format, by day:
+
+```bash
+docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/analytics_format_issues.py --from 2026-03-01 --to 2026-05-31
+```
+
+Ranking of weight formats for the whole period:
+
+```bash
+docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/analytics_format_issue_ranking.py --from 2026-03-01 --to 2026-05-31
 ```
 
 Run the jobs in this order. Each one can be repeated: it replaces the results of the chosen days.
