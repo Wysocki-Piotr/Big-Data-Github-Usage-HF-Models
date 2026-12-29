@@ -1,4 +1,6 @@
 # Usage: see README.md. Web UIs are published only on 127.0.0.1.
+# Each local image (bigdata/*) is built by one service only. The others use it with "pull_policy: never":
+# parallel builds of the same image name fail with "already exists".
 name: bigdata
 
 x-logging: &logging
@@ -109,7 +111,7 @@ services:
 
   hive-metastore:
     <<: *logging
-    build: &hive-build
+    build:
       context: docker/hive
       args:
         HIVE_VERSION: ${HIVE_VERSION}
@@ -146,8 +148,8 @@ services:
 
   hiveserver2:
     <<: *logging
-    build: *hive-build
     image: bigdata/hive:${HIVE_VERSION}
+    pull_policy: never
     platform: linux/amd64
     container_name: bigdata-hiveserver2
     hostname: hiveserver2
@@ -227,8 +229,8 @@ services:
   # Runs once after start: topics, HDFS directories, Hive tables, NiFi flow. Safe to repeat.
   init:
     <<: *logging
-    build: docker/scheduler
     image: bigdata/scheduler
+    pull_policy: never
     container_name: bigdata-init
     command: ["bash", "scripts/init.sh"]
     environment: *scheduler-env
@@ -262,7 +264,7 @@ services:
   hbase-master:
     <<: *logging
     profiles: [hbase]
-    build: &hbase-build
+    build:
       context: docker/hbase
       args: { HBASE_VERSION: "${HBASE_VERSION}" }
     image: bigdata/hbase:${HBASE_VERSION}
@@ -291,8 +293,8 @@ services:
   hbase-regionserver:
     <<: *logging
     profiles: [hbase]
-    build: *hbase-build
     image: bigdata/hbase:${HBASE_VERSION}
+    pull_policy: never
     container_name: bigdata-hbase-regionserver
     hostname: hbase-regionserver
     mem_limit: 1536m
@@ -312,8 +314,8 @@ services:
   hbase-thrift:
     <<: *logging
     profiles: [hbase]
-    build: *hbase-build
     image: bigdata/hbase:${HBASE_VERSION}
+    pull_policy: never
     container_name: bigdata-hbase-thrift
     hostname: hbase-thrift
     mem_limit: 512m
@@ -329,13 +331,19 @@ services:
   hbase-init:
     <<: *logging
     profiles: [hbase]
-    build: docker/scheduler
     image: bigdata/scheduler
+    pull_policy: never
     container_name: bigdata-hbase-init
     command: ["bash", "scripts/init_hbase.sh"]
     volumes: *scheduler-volumes
     depends_on:
       hbase-regionserver: { condition: service_healthy }
+
+# The default name would be "bigdata_default". Container addresses contain the network name,
+# and Hive rejects a host name with "_".
+networks:
+  default:
+    name: bigdata
 
 volumes:
   kafka-data:

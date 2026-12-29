@@ -29,13 +29,13 @@ Hugging Face API ─────────────(NiFi, daily)───�
 
 ## Start from zero
 
-1. Create the settings file. A Hugging Face token (`HF_TOKEN`) is optional; add it before the first start.
+1. Create the settings file. A Hugging Face token (`HF_TOKEN`) is optional: without it leave the line empty. Add the token before the first start, because it is used when the NiFi flow is built.
 
    ```bash
    cp .env.example .env
    ```
 
-2. Build and start everything. The first start takes several minutes, mostly for downloading images.
+2. Build and start everything. The first start takes several minutes, mostly for downloading images. Three images are built locally: `bigdata/scheduler`, `bigdata/hive` and `bigdata/hbase`.
 
    ```bash
    docker compose up -d --build
@@ -46,6 +46,8 @@ Hugging Face API ─────────────(NiFi, daily)───�
    ```bash
    docker compose logs init hbase-init
    ```
+
+   Empty logs mean that the containers were not created: look for the error in the output of step 2 and run that command again.
 
    When a step fails, fix the cause and repeat it with `docker compose up -d init hbase-init`. Finished steps are skipped.
 
