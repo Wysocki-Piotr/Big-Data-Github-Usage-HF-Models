@@ -41,6 +41,15 @@ GH Archive reports a new repository as the creation of its default branch. NiFi 
 ### Hugging Face
 **`hf-models-snapshots`:** `model_id`, `created_at`, `tags`, `likes`, `downloads_30d`, `downloads_all_time`, `snapshot_date`, `ingested_at`, `schema_version`
 
+## Matching events with models
+`curated.gh_model_mentions` has one row for each event and each family or model found in it.
+
+- **Family and weight format:** from `matched_keywords`.
+- **Exact model:** a whole word of the event text equals a model name. Both are compared in lower case, with `-` instead of `_`, without the author and without the weight format at the end (`Qwen/Qwen3_8B-GGUF` → `qwen3-8b`).
+- Only names of the 10,000 most downloaded models are searched, with at least 6 characters, a `-` and a digit.
+- When several models have the same name, the mention belongs to the original, then to the one with the most downloads since publication. A copy is a model with a weight format at the end of its name, or with a base model of the same name.
+- Events of every day are matched with the newest Hugging Face snapshot.
+
 ## Use cases in Spark
 
 | Use case | Level | Calculation | Bots |

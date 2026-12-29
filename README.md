@@ -18,7 +18,7 @@ Hugging Face API ─────────────(NiFi, daily)───�
 | Message formats | `contracts/` |
 | Rules agreed after the data analysis | `docs/data_analysis_conclusions.md` |
 
-**Status:** data flows from both sources to the Hive tables `raw.*`. The first Spark job builds `curated.hf_models`; `analytics.*` and the HBase tables are still empty. The tests are in `docs/testy.md`.
+**Status:** data flows from both sources to the Hive tables `raw.*`. Spark jobs build `curated.hf_models` and `curated.gh_model_mentions`; `analytics.*` and the HBase tables are still empty. The tests are in `docs/testy.md`.
 
 ## Requirements
 

@@ -31,3 +31,9 @@ def normalised_name(model_id: Column) -> Column:
     "Qwen/Qwen3_8B-GGUF -> qwen3-8b"
     name = F.translate(F.lower(F.substring_index(model_id, "/", -1)), "_", "-")
     return F.regexp_replace(name, VARIANT_SUFFIX, "")
+
+
+def possible_model_names(text: Column) -> Column:
+    "All words of the text in the form of normalised_name: 'OOM with Qwen3_8B-GGUF.' -> [oom, with, qwen3-8b]"
+    words = F.regexp_extract_all(F.translate(F.lower(text), "_", "-"), F.lit("[a-z0-9][a-z0-9.-]*[a-z0-9]"), F.lit(0))
+    return F.array_distinct(F.transform(words, lambda word: F.regexp_replace(word, VARIANT_SUFFIX, "")))

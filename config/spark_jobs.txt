@@ -1,3 +1,4 @@
 # Daily Spark jobs in the order of running: file names from spark/jobs/, one per line.
 # Part B adds a line when a job is ready. Every job gets the argument --date YYYY-MM-DD.
 curated_hf_models.py
+curated_gh_model_mentions.py
