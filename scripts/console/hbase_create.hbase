@@ -4,16 +4,18 @@
 
 create_namespace 'bigdata'
 
-# model_id#yyyyMMdd
+# Names in the keys: model_id of an exact model, or a family with a prefix, for example family:qwen.
+
+# name#yyyyMMdd
 create 'bigdata:model_daily', {NAME => 'd', VERSIONS => 1}
 
-# model_id#category#yyyyMMdd
+# name#category#yyyyMMdd; the category "all" counts every issue once
 create 'bigdata:model_issues', {NAME => 'd', VERSIONS => 1}
 
-# format#yyyyMMdd
+# format#yyyyMMdd; categories are columns, for example issues_oom
 create 'bigdata:format_issues', {NAME => 'd', VERSIONS => 1}
 
-# yyyyMMddHH#model_id
+# yyyyMMdd#family
 create 'bigdata:anomalies', {NAME => 'd', VERSIONS => 1}
 
 # model_id (time to adoption has one result per model, so there is no date in the key)

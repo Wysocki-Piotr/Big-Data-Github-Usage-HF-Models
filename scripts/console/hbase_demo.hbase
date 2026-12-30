@@ -4,11 +4,11 @@
 
 list_namespace_tables 'bigdata'
 
-# History of one model
-scan 'bigdata:model_daily', {ROWPREFIXFILTER => 'Qwen/Qwen3-8B#', LIMIT => 30}
+# History of one family; for an exact model use its model_id, for example 'Qwen/Qwen3-8B#'
+scan 'bigdata:model_daily', {ROWPREFIXFILTER => 'family:qwen#', LIMIT => 30}
 
-# Problems of one model by category
-scan 'bigdata:model_issues', {ROWPREFIXFILTER => 'Qwen/Qwen3-8B#', LIMIT => 30}
+# One category of problems of one family, day by day
+scan 'bigdata:model_issues', {ROWPREFIXFILTER => 'family:qwen#oom#', LIMIT => 30}
 
 # One weight format on one day: a random read by the full key
 get 'bigdata:format_issues', 'gguf#20260415'

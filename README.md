@@ -9,8 +9,6 @@ Hugging Face API ──(daily)────┘                            raw.*  
                                                                           analytics.*
 ```
 
-Not ready yet: writing the results to HBase.
-
 ## Requirements
 
 - Docker with Compose 2.20 or newer (Docker Desktop on Windows and macOS) and an x86-64 processor.
@@ -30,7 +28,7 @@ cp .env.example .env
 Optional changes in `.env`:
 
 - `HF_TOKEN`: a Hugging Face token. Add it before the first start, because the NiFi flow is built with it.
-- `COMPOSE_PROFILES=` (empty): starts without HBase, which saves about 3.5 GB of memory.
+- `COMPOSE_PROFILES=` (empty): starts without HBase, which saves about 3.5 GB of memory. The last daily Spark job, the export to HBase, then ends with an error.
 
 ### 2. Start the environment
 
@@ -92,6 +90,12 @@ GitHub events matched with the models:
 docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/curated_gh_model_mentions.py --from 2026-03-01 --to 2026-05-31
 ```
 
+Mentions of each family and model, by day:
+
+```bash
+docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/analytics_model_daily.py --from 2026-03-01 --to 2026-05-31
+```
+
 Issues that describe a technical problem:
 
 ```bash
@@ -134,6 +138,12 @@ Days with an unusual number of new branches and repositories of a family:
 docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/analytics_anomalies.py --from 2026-03-01 --to 2026-05-31
 ```
 
+Copy of the results in HBase, which must be running:
+
+```bash
+docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/export_to_hbase.py --from 2026-03-01 --to 2026-05-31
+```
+
 Run the jobs in this order. Each one can be repeated: it replaces the results of the chosen days.
 
 ### 6. See the results
@@ -141,6 +151,15 @@ Run the jobs in this order. Each one can be repeated: it replaces the results of
 ```bash
 docker compose exec spark-master /opt/spark/bin/spark-sql -e "SELECT position, name, issues, issues_without_bots FROM analytics.model_issue_ranking WHERE level = 'family' AND category = 'all' ORDER BY position LIMIT 20"
 ```
+
+One result by its key from HBase, without Spark:
+
+```bash
+docker compose exec scheduler python3 scripts/hbase_read.py get format_issues "gguf#20260415"
+docker compose exec scheduler python3 scripts/hbase_read.py scan model_daily "family:qwen#"
+```
+
+All keys are described in `docs/data_analysis_conclusions.md`.
 
 ## Everyday use
 

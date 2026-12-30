@@ -2,7 +2,9 @@
 # Part B adds a line when a job is ready. Every job gets the argument --date YYYY-MM-DD.
 curated_hf_models.py
 curated_gh_model_mentions.py
+analytics_model_daily.py
 curated_gh_issue_problems.py
 analytics_model_issues.py
 analytics_format_issues.py
 analytics_anomalies.py
+export_to_hbase.py
