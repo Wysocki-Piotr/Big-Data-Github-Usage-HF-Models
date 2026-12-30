@@ -57,6 +57,6 @@ GH Archive reports a new repository as the creation of its default branch. NiFi 
 | Problems per model | family and exact model | Families: number of unique problem issues. Exact models: the same number per day of model availability within the data window, for models with at least 10 issues | kept, flagged |
 | Problems per weight format | GGUF, safetensors, FP8, NVFP4, ONNX | Number of unique problem issues | kept, flagged |
 | Time to adoption | exact model | Days from `created_at` to the first mention in any event, within 30 days, and the number of distinct repositories that mentioned the model in that time. Models without a mention stay in the results with an empty number of days and 0 repositories. Models published from 1 March to 2 May 2026 | excluded |
-| Anomalies in new branches and repositories | family | Hourly for families with a median of at least 5 events per hour, daily for the others | excluded |
+| Anomalies in new branches and repositories | family | Number of new branches and repositories per day, together. An anomaly has a z-score above 3 compared with the 28 days before, and at least 5 of them. The standard deviation is at least 1. Days without data from all the 28 days before are not checked | excluded |
 
 - A unique issue is a pair of `repo_name` and `issue_number`, pull requests excluded.

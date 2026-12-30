@@ -9,7 +9,7 @@ Hugging Face API ──(daily)────┘                            raw.*  
                                                                           analytics.*
 ```
 
-Not ready yet: anomalies and writing the results to HBase.
+Not ready yet: writing the results to HBase.
 
 ## Requirements
 
@@ -126,6 +126,12 @@ Days from the publication of a model to its first mention on GitHub:
 
 ```bash
 docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/analytics_model_adoption.py --from 2026-03-01 --to 2026-05-31
+```
+
+Days with an unusual number of new branches and repositories of a family:
+
+```bash
+docker compose exec spark-master /opt/spark/bin/spark-submit /project/spark/jobs/analytics_anomalies.py --from 2026-03-01 --to 2026-05-31
 ```
 
 Run the jobs in this order. Each one can be repeated: it replaces the results of the chosen days.

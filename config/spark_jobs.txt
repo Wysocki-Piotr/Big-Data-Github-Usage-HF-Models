@@ -5,3 +5,4 @@ curated_gh_model_mentions.py
 curated_gh_issue_problems.py
 analytics_model_issues.py
 analytics_format_issues.py
+analytics_anomalies.py
